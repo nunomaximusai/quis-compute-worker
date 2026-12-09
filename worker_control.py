@@ -1102,7 +1102,7 @@ class RealProcessBackend(ProcessBackend):
 
     def start(self, binary_path: Path, host: str, port: int, priority_flag: int, cwd: Path) -> tuple[bool, str | None]:
         self.stop()
-        cmd = [str(binary_path), "-H", host, "-p", str(port)]
+        cmd = [str(binary_path), "-H", "0.0.0.0", "-p", str(port)]
         if os.name == "nt" and binary_path.parent == self.base_dir:
             cmd.extend(["-d", "CUDA0,CPU", "-t", "8"])
         kwargs: dict[str, Any] = {
