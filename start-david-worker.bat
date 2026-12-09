@@ -1,19 +1,19 @@
 @echo off
-title Project Quis - LAN GPU Worker (Safe to Close Anytime)
+title Project Quis - GPU (:50052) + CPU/RAM (:50053) Worker
+cd /d "%~dp0"
+taskkill /F /IM ggml-rpc-server.exe >nul 2>&1
 echo ========================================================
-echo  Project Quis - Stateless LAN GPU Worker (Port 50052)
-echo  Zero models stored on this PC.
-echo  Close this window anytime to stop immediately.
+echo  Project Quis - Dual-Port Compute Worker
+echo   - GPU (RTX 5080)  : Port 50052
+echo   - CPU + 32GB RAM  : Port 50053
+echo  Run stop-david-worker.bat anytime to stop immediately.
 echo ========================================================
-echo.
-if exist "%~dp0rpc-server.exe" (
-    "%~dp0rpc-server.exe" -H 0.0.0.0 -p 50052
-) else if exist "%~dp0ggml-rpc-server.exe" (
-    "%~dp0ggml-rpc-server.exe" -H 0.0.0.0 -p 50052
-) else if exist "%~dp0bin\win-vulkan\ggml-rpc-server.exe" (
-    echo [OK] Launching Universal Vulkan GPU Worker...
-    "%~dp0bin\win-vulkan\ggml-rpc-server.exe" -H 0.0.0.0 -p 50052
+if exist "%~dp0ggml-rpc-server.exe" (
+    start "" /B "%~dp0ggml-rpc-server.exe" -H 0.0.0.0 -p 50052
+    start "" /B "%~dp0ggml-rpc-server.exe" -H 0.0.0.0 -p 50053 -d CPU -t 8
+    echo [OK] Both GPU (:50052) and CPU/RAM (:50053) are LIVE!
+    pause
 ) else (
-    echo [ERROR] No rpc-server binary found. Run INSTALL-FULL-CUDA-ON-PC.bat first.
+    echo [ERROR] ggml-rpc-server.exe not found.
     pause
 )
