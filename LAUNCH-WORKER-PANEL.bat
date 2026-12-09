@@ -1,29 +1,15 @@
 @echo off
-setlocal
-set "PYTHONDONTWRITEBYTECODE=1"
-set "PACK_DIR=%~dp0"
-if "%PACK_DIR:~-1%"=="\" set "PACK_DIR=%PACK_DIR:~0,-1%"
-
-where pythonw.exe >nul 2>&1
+title Quis Compute Worker - v2.0 Control Panel (Auto-Update)
+cd /d "%~dp0"
+echo [QuisWorker] Checking for Control Panel updates (scripts only)...
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "try { $b='https://raw.githubusercontent.com/nunomaximusai/quis-compute-worker/main'; " ^
+  "iwr \"$b/worker_control.py\" -OutFile 'worker_control.py' -TimeoutSec 5; " ^
+  "iwr \"$b/vram_guard.py\" -OutFile 'vram_guard.py' -TimeoutSec 5; " ^
+  "Write-Host '[QuisWorker] Up to date!' } catch { Write-Host '[QuisWorker] Offline - launching local copy.' }"
+where pythonw >nul 2>&1
 if %errorlevel%==0 (
-    start "" /D "%PACK_DIR%" pythonw.exe -B "%PACK_DIR%\worker_control.py"
-    exit /b 0
+    start "" pythonw -B "%~dp0worker_control.py"
+) else (
+    python -B "%~dp0worker_control.py"
 )
-
-where pyw.exe >nul 2>&1
-if %errorlevel%==0 (
-    start "" /D "%PACK_DIR%" pyw.exe -3 -B "%PACK_DIR%\worker_control.py"
-    exit /b 0
-)
-
-for /d %%P in ("%LocalAppData%\Programs\Python\Python3*") do (
-    if exist "%%~P\pythonw.exe" (
-        start "" /D "%PACK_DIR%" "%%~P\pythonw.exe" -B "%PACK_DIR%\worker_control.py"
-        exit /b 0
-    )
-)
-
-echo [Quis Worker] Python 3 with tkinter is required to open the Control Panel.
-echo You can still run start-david-worker.bat directly, or install Python 3 from python.org.
-pause
-exit /b 1
