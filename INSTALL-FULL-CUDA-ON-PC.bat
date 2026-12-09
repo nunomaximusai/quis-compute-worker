@@ -4,10 +4,10 @@ setlocal enabledelayedexpansion
 set "TARGET=C:\QuisWorker"
 
 echo ======================================================================
-echo   Project Quis - Native Full-CUDA Worker Installer (b13090 CUDA 12.4)
+echo   Project Quis - Native Full-CUDA Worker Installer (b13090 CUDA 13.5 (RTX 50-Series Blackwell Ready))
 echo ======================================================================
 echo.
-echo Installs Control Panel + official llama.cpp b13090 CUDA 12.4 into %TARGET%
+echo Installs Control Panel + official llama.cpp b13090 CUDA 13.5 (RTX 50-Series Blackwell Ready) into %TARGET%
 echo  - Exact b13090 match with master PC for 100%% RPC compatibility
 echo  - Zero AI models stored on this PC
 echo  - Includes UNINSTALL-QUIS-WORKER.bat
@@ -23,18 +23,18 @@ if not exist "%TARGET%" mkdir "%TARGET%"
 echo [1/3] Copying Control Panel files from USB...
 xcopy "%~dp0*" "%TARGET%\" /E /I /Y /Q >nul
 
-echo [2/3] Downloading official llama.cpp b13090 CUDA 12.4 (~730 MB)...
+echo [2/3] Downloading official llama.cpp b13090 CUDA 13.5 (RTX 50-Series Blackwell Ready) (~730 MB)...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; " ^
-  "Write-Host 'Downloading llama-b13090-bin-win-cuda-12.4-x64.zip (359 MB)...'; " ^
-  "Invoke-WebRequest -Uri 'https://github.com/ggml-org/llama.cpp/releases/download/b13090/llama-b13090-bin-win-cuda-12.4-x64.zip' -OutFile '%TARGET%\cuda-bin.zip'; " ^
+  "Write-Host 'Downloading llama-b13090-bin-win-cuda-13.5-x64.zip (359 MB)...'; " ^
+  "Invoke-WebRequest -Uri 'https://github.com/ggml-org/llama.cpp/releases/download/b13090/llama-b13090-bin-win-cuda-13.5-x64.zip' -OutFile '%TARGET%\cuda-bin.zip'; " ^
   "Expand-Archive -Path '%TARGET%\cuda-bin.zip' -DestinationPath '%TARGET%' -Force; " ^
   "Remove-Item '%TARGET%\cuda-bin.zip' -Force; " ^
-  "Write-Host 'Downloading cudart-llama-bin-win-cuda-12.4-x64.zip (373 MB)...'; " ^
-  "Invoke-WebRequest -Uri 'https://github.com/ggml-org/llama.cpp/releases/download/b13090/cudart-llama-bin-win-cuda-12.4-x64.zip' -OutFile '%TARGET%\cudart.zip'; " ^
+  "Write-Host 'Downloading cudart-llama-bin-win-cuda-13.5-x64.zip (373 MB)...'; " ^
+  "Invoke-WebRequest -Uri 'https://github.com/ggml-org/llama.cpp/releases/download/b13090/cudart-llama-bin-win-cuda-13.5-x64.zip' -OutFile '%TARGET%\cudart.zip'; " ^
   "Expand-Archive -Path '%TARGET%\cudart.zip' -DestinationPath '%TARGET%' -Force; " ^
   "Remove-Item '%TARGET%\cudart.zip' -Force; " ^
-  "Write-Host 'Official b13090 CUDA 12.4 installed cleanly!'"
+  "Write-Host 'Official b13090 CUDA 13.5 (RTX 50-Series Blackwell Ready) installed cleanly!'"
 
 if errorlevel 1 (
     echo [WARN] CUDA download failed - Vulkan GPU fallback is still ready!
