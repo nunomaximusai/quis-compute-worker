@@ -1,0 +1,6 @@
+*.zip
+*.exe
+*.dll
+__pycache__/
+reports/
+worker_config.json
