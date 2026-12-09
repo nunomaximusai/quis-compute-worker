@@ -1095,16 +1095,16 @@ class ProcessBackend:
 
 
 class RealProcessBackend(ProcessBackend):
-    """Cross-platform subprocess manager for rpc-server / ggml-rpc-server."""
+    """Cross-platform subprocess manager for rpc-server / ggml-rpc-server (GPU :50052 + CPU/RAM :50053)."""
 
     def __init__(self) -> None:
         self._proc: subprocess.Popen | None = None
+        self._cpu_proc: subprocess.Popen | None = None
 
     def start(self, binary_path: Path, host: str, port: int, priority_flag: int, cwd: Path) -> tuple[bool, str | None]:
         self.stop()
-        cmd = [str(binary_path), "-H", "0.0.0.0", "-p", str(port)]
-        if os.name == "nt" and binary_path.parent == self.base_dir:
-            cmd.extend(["-d", "CUDA0,CPU", "-t", "8"])
+        gpu_cmd = [str(binary_path), "-H", "0.0.0.0", "-p", str(port)]
+        cpu_cmd = [str(binary_path), "-H", "0.0.0.0", "-p", str(port + 1), "-d", "CPU", "-t", "8"]
         kwargs: dict[str, Any] = {
             "cwd": str(cwd),
             "stdin": subprocess.DEVNULL,
@@ -1117,26 +1117,33 @@ class RealProcessBackend(ProcessBackend):
             kwargs["preexec_fn"] = lambda: os.nice(10)
 
         try:
-            self._proc = subprocess.Popen(cmd, **kwargs)
+            self._proc = subprocess.Popen(gpu_cmd, **kwargs)
+            try:
+                self._cpu_proc = subprocess.Popen(cpu_cmd, **kwargs)
+            except OSError:
+                self._cpu_proc = None
             return True, None
         except OSError as exc:
             self._proc = None
+            self._cpu_proc = None
             return False, f"Failed to launch {binary_path.name}: {exc}"
 
     def stop(self) -> None:
-        if self._proc is not None:
-            try:
-                if self._proc.poll() is None:
-                    self._proc.terminate()
-                    try:
-                        self._proc.wait(timeout=2.0)
-                    except subprocess.TimeoutExpired:
-                        self._proc.kill()
-                        self._proc.wait(timeout=2.0)
-            except OSError:
-                pass
-            finally:
-                self._proc = None
+        for attr in ("_proc", "_cpu_proc"):
+            proc = getattr(self, attr, None)
+            if proc is not None:
+                try:
+                    if proc.poll() is None:
+                        proc.terminate()
+                        try:
+                            proc.wait(timeout=2.0)
+                        except subprocess.TimeoutExpired:
+                            proc.kill()
+                            proc.wait(timeout=2.0)
+                except OSError:
+                    pass
+                finally:
+                    setattr(self, attr, None)
 
         if os.name == "nt":
             for exe_name in WINDOWS_BINARY_NAMES:
