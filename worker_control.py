@@ -34,7 +34,8 @@ BASE_DIR: Path = Path(__file__).resolve().parent
 APP_TITLE = "Quis Compute Worker — v2.0 Universal Control Panel"
 VERSION = "2.0"
 
-HOST_LAN_IP_DEFAULT = "192.168.1.180"
+# Main PC LAN address (DHCP lease): override with env QUIS_HOST_LAN_IP if it changes.
+HOST_LAN_IP_DEFAULT = os.environ.get("QUIS_HOST_LAN_IP") or "192.168.1.180"
 HOST_PROBE_PORTS = (8190, 50052)
 HOST_PROBE_TIMEOUT_SEC = 0.5
 
