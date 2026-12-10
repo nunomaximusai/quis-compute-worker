@@ -14,6 +14,16 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict, dataclass
 import datetime
+try:
+    import job_feed
+except ImportError:  # panel still works without the feed
+    class job_feed:  # type: ignore
+        @staticmethod
+        def fetch(timeout=2.0):
+            return {"unknown": True}
+        @staticmethod
+        def describe(d):
+            return "I can't see what the main PC is running."
 import ipaddress
 import json
 import os
@@ -73,7 +83,7 @@ TAILSCALE_CGNAT_NET = ipaddress.IPv4Network("100.64.0.0/10")
 MODES: dict[str, dict[str, Any]] = {
     "off": {
         "key": "off",
-        "button_label": "⏹ OFF (100% Mine / Gaming Mode)",
+        "button_label": "⏹ DAVID'S PC (worker stops, 100% yours)",
         "short_label": "OFF · 100% YOURS",
         "subtext": "Stops worker immediately · Full GPU reserved for you",
         "ceiling_c": None,
@@ -82,7 +92,7 @@ MODES: dict[str, dict[str, Any]] = {
     },
     "low": {
         "key": "low",
-        "button_label": "⚡ 50% Low-Effort Mode",
+        "button_label": "⚡ SHARED (50%, background priority)",
         "short_label": "50% LOW-EFFORT",
         "subtext": "Background priority · Auto-pauses at 75°C · Resumes < 65°C",
         "ceiling_c": 75.0,
@@ -91,7 +101,7 @@ MODES: dict[str, dict[str, Any]] = {
     },
     "full": {
         "key": "full",
-        "button_label": "🚀 100% Full Power (Away Mode)",
+        "button_label": "🚀 ALL OURS (100%, you are away)",
         "short_label": "100% FULL POWER",
         "subtext": "Normal priority · Auto-pauses at 80°C · Resumes < 65°C",
         "ceiling_c": 80.0,
@@ -1637,7 +1647,75 @@ def launch_gui() -> int:
         "full": (colors["sky"], colors["sky_bg"]),
     }
 
+    stop_watch = {"active": False, "deadline": 0.0, "result": None, "busy_thread": False, "gen": 0}
+    STOP_WAIT_MAX_S = 3 * 3600
+
+    def _bg_fetch(gen: int) -> None:
+        res = job_feed.fetch()
+        if stop_watch["gen"] == gen:
+            stop_watch["result"] = res
+        stop_watch["busy_thread"] = False
+
+    def _finish_then_stop(gen: int) -> None:
+        """Every 10s: read the last background result, start a new background check (never blocks the UI)."""
+        if not stop_watch["active"] or stop_watch["gen"] != gen:
+            return
+        feed = stop_watch["result"]
+        if feed is not None and (not feed.get("unknown")) and (not feed.get("busy")):
+            stop_watch["active"] = False
+            controller.set_mode("off")
+            refresh_ui()
+            return
+        if time.time() > stop_watch["deadline"]:
+            if messagebox.askyesno(
+                "Still waiting",
+                "The shared job has run for over 3 hours and the worker is still on.\n\n"
+                "YES = keep waiting another hour.\nNO = stop the worker now (the job may be ruined).",
+                default="yes",
+            ):
+                stop_watch["deadline"] = time.time() + 3600
+            else:
+                stop_watch["active"] = False
+                controller.set_mode("off")
+                refresh_ui()
+                return
+        if not stop_watch["busy_thread"]:
+            stop_watch["busy_thread"] = True
+            threading.Thread(target=_bg_fetch, args=(gen,), daemon=True).start()
+        root.after(10000, lambda: _finish_then_stop(gen))
+
     def on_select_mode(mode_key: str) -> None:
+        stop_watch["active"] = False
+        stop_watch["gen"] += 1
+        stop_watch["result"] = None
+        if mode_key == "off" and controller.mode != "off":
+            feed = job_feed.fetch()
+            if feed.get("unknown"):
+                if not messagebox.askyesno(
+                    "Stop the worker?",
+                    job_feed.describe(feed) + "\n\nStopping now might ruin a job that is part-way through. Stop anyway?",
+                    default="no",
+                ):
+                    return
+            elif feed.get("busy"):
+                ans = messagebox.askyesnocancel(
+                    "The worker is busy",
+                    job_feed.describe(feed)
+                    + "\n\nYES = switch to SHARED until it finishes, then stop automatically (I will ask again after 3 hours)."
+                    + "\nNO = stop right now (the job may be ruined)."
+                    + "\nCANCEL = leave things as they are.",
+                    default="yes",
+                )
+                if ans is None:
+                    return
+                if ans:
+                    controller.set_mode("low")
+                    stop_watch["active"] = True
+                    stop_watch["deadline"] = time.time() + STOP_WAIT_MAX_S
+                    refresh_ui()
+                    gen = stop_watch["gen"]
+                    root.after(10000, lambda: _finish_then_stop(gen))
+                    return
         controller.set_mode(mode_key)
         refresh_ui()
 
