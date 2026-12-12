@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""QuisVRAM - Portable GPU VRAM Monitor & Auto-Unloader Guard (stdlib only).
+"""IndomitusVRAM - Portable GPU VRAM Monitor & Auto-Unloader Guard (stdlib only).
 
 Works on both AMD Radeon (Windows PerfCounters / WMI fallback) and NVIDIA
 (nvidia-smi) workstations without external Python dependencies.
@@ -37,8 +37,8 @@ PROTECTED_PROCESS_TOKENS = (
     "parsecd",
     "pservice",
     "parsec",
-    "quis-hud",
-    "quis-link",
+    "indomitus-link",
+    "indomitus-spend",
     "vram_guard.py",
 )
 
@@ -513,15 +513,13 @@ def prepare_vram(target_mode: str, dry_run: bool = False) -> dict:
 
 
 def _find_notify_script() -> Path | None:
-    env_path = os.environ.get("QUIS_NOTIFY_SCRIPT", "").strip()
+    env_path = os.environ.get("INDOMITUS_NOTIFY_SCRIPT", "").strip()
     candidates = []
     if env_path:
         candidates.append(Path(env_path))
     here = Path(__file__).resolve()
-    # Standard D:\tools\quis-vram\vram_guard.py -> D:\projects\quis-link\notify.py
-    if len(here.parents) >= 3:
-        candidates.append(here.parents[2] / "projects" / "quis-link" / "notify.py")
-    candidates.append(Path(r"D:\projects\quis-link\notify.py"))
+    # Layout: ventures\indomitus\worker\vram_guard.py -> ventures\indomitus\telegram\notify.py
+    candidates.append(here.parent.parent / "telegram" / "notify.py")
     for cand in candidates:
         if cand.exists():
             return cand
@@ -529,7 +527,7 @@ def _find_notify_script() -> Path | None:
 
 
 def check_vram_alert() -> dict:
-    """Check VRAM usage/temperature thresholds and push a QuisLink Telegram alert if exceeded."""
+    """Check VRAM usage/temperature thresholds and push a IndomitusLink Telegram alert if exceeded."""
     status = get_vram_status()
     used_pct = float(status.get("used_pct") or 0.0)
     temp_c = status.get("temp_c")
@@ -547,7 +545,7 @@ def check_vram_alert() -> dict:
     if alert_triggered:
         notify_script = _find_notify_script()
         if notify_script:
-            title = f"QuisVRAM Alert ({status.get('vendor', 'GPU')}): {', '.join(reasons)}"
+            title = f"IndomitusVRAM Alert ({status.get('vendor', 'GPU')}): {', '.join(reasons)}"
             body = (
                 f"GPU: {status.get('gpu_name')} | "
                 f"VRAM: {status.get('used_gb')} / {status.get('total_gb')} GB ({used_pct:.1f}%) | "
@@ -574,7 +572,7 @@ def check_vram_alert() -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="QuisVRAM - Portable GPU VRAM Guard & Monitor")
+    parser = argparse.ArgumentParser(description="IndomitusVRAM - Portable GPU VRAM Guard & Monitor")
     parser.add_argument("--status", action="store_true", help="Print live GPU VRAM & process status as JSON")
     parser.add_argument(
         "--prepare",
@@ -585,7 +583,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--check-alert",
         action="store_true",
-        help="Check VRAM >= 90%% or Temp >= 82C and push QuisLink Telegram alert if notify.py exists",
+        help="Check VRAM >= 90%% or Temp >= 82C and push IndomitusLink Telegram alert if notify.py exists",
     )
     args = parser.parse_args(argv)
 

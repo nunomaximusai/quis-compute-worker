@@ -9,7 +9,7 @@ if command -v python3 >/dev/null 2>&1; then
 elif command -v python >/dev/null 2>&1; then
     PYTHON_BIN="python"
 else
-    echo "[Quis Worker] Python 3 with tkinter is required to open the Control Panel." >&2
+    echo "[Indomitus Worker] Python 3 with tkinter is required to open the Control Panel." >&2
     exit 1
 fi
 

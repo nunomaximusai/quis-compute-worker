@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Quis Compute Worker — v2.0 Universal Compute Worker Control Panel (CON-003).
+"""Indomitus Compute Worker — v2.0 Universal Compute Worker Control Panel (CON-003).
 
 Cross-OS (Windows / Linux / macOS) & cross-GPU (NVIDIA CUDA / AMD Vulkan / Apple Metal)
 portable USB GPU worker controller, network auto-detector (Home LAN vs Remote Tailscale),
@@ -31,7 +31,7 @@ from typing import Any, Callable
 # Resolve everything strictly relative to this script so any USB drive/mount works.
 BASE_DIR: Path = Path(__file__).resolve().parent
 
-APP_TITLE = "Quis Compute Worker — v2.0 Universal Control Panel"
+APP_TITLE = "Indomitus Compute Worker — v2.0 Universal Control Panel"
 VERSION = "2.0"
 
 HOST_LAN_IP_DEFAULT = "192.168.1.180"
@@ -1100,6 +1100,21 @@ class RealProcessBackend(ProcessBackend):
     def __init__(self) -> None:
         self._proc: subprocess.Popen | None = None
         self._cpu_proc: subprocess.Popen | None = None
+        self._beacon_proc: subprocess.Popen | None = None
+
+    def _start_beacon(self) -> None:
+        """Hardware-only specs beacon on :50054 so Migz's Indomitus HUD can show this PC's specs (Windows only)."""
+        script = Path(__file__).resolve().parent / "specs-beacon.ps1"
+        if os.name != "nt" or not script.exists():
+            return
+        try:
+            self._beacon_proc = subprocess.Popen(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(script)],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=CREATE_NO_WINDOW,
+            )
+        except OSError:
+            self._beacon_proc = None
 
     def start(self, binary_path: Path, host: str, port: int, priority_flag: int, cwd: Path) -> tuple[bool, str | None]:
         self.stop()
@@ -1122,6 +1137,7 @@ class RealProcessBackend(ProcessBackend):
                 self._cpu_proc = subprocess.Popen(cpu_cmd, **kwargs)
             except OSError:
                 self._cpu_proc = None
+            self._start_beacon()
             return True, None
         except OSError as exc:
             self._proc = None
@@ -1129,7 +1145,7 @@ class RealProcessBackend(ProcessBackend):
             return False, f"Failed to launch {binary_path.name}: {exc}"
 
     def stop(self) -> None:
-        for attr in ("_proc", "_cpu_proc"):
+        for attr in ("_proc", "_cpu_proc", "_beacon_proc"):
             proc = getattr(self, attr, None)
             if proc is not None:
                 try:
@@ -1364,7 +1380,7 @@ class WorkerController:
 
         lines = [
             "====================================================================",
-            "  QUIS COMPUTE WORKER — DAILY HARDWARE SAFETY & PROOF REPORT",
+            "  INDOMITUS COMPUTE WORKER — DAILY HARDWARE SAFETY & PROOF REPORT",
             "====================================================================",
             f"Report Date            : {day.isoformat()}",
             f"Session Started        : {stats['session_started_at']}",
@@ -1496,7 +1512,7 @@ def launch_gui() -> int:
 
     tk.Label(
         title_col,
-        text="Quis Compute Worker",
+        text="Indomitus Compute Worker",
         font=(font_sans, 15, "bold"),
         fg=colors["text"],
         bg=colors["bg"],

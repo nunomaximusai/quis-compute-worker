@@ -1,16 +1,16 @@
 @echo off
-title Project Quis - Native Full-CUDA Worker Installer (b13090 Matched)
+title Project Indomitus - Native Full-CUDA Worker Installer (b13090 Matched)
 setlocal enabledelayedexpansion
-set "TARGET=C:\QuisWorker"
+set "TARGET=C:\IndomitusWorker"
 
 echo ======================================================================
-echo   Project Quis - Native Full-CUDA Worker Installer (b13090 CUDA 13.5 (RTX 50-Series Blackwell Ready))
+echo   Project Indomitus - Native Full-CUDA Worker Installer (b13090 CUDA 13.5 (RTX 50-Series Blackwell Ready))
 echo ======================================================================
 echo.
 echo Installs Control Panel + official llama.cpp b13090 CUDA 13.5 (RTX 50-Series Blackwell Ready) into %TARGET%
 echo  - Exact b13090 match with master PC for 100%% RPC compatibility
 echo  - Zero AI models stored on this PC
-echo  - Includes UNINSTALL-QUIS-WORKER.bat
+echo  - Includes UNINSTALL-INDOMITUS-WORKER.bat
 echo.
 set /p "CONFIRM=Install to %TARGET%? (Y/N): "
 if /I not "%CONFIRM%"=="Y" (
@@ -49,7 +49,7 @@ echo taskkill /IM rpc-server.exe /F ^>nul 2^>^&1
 echo rd /S /Q "%TARGET%"
 echo echo Removed cleanly!
 echo pause
-) > "%TARGET%\UNINSTALL-QUIS-WORKER.bat"
+) > "%TARGET%\UNINSTALL-INDOMITUS-WORKER.bat"
 
 echo.
 echo DONE! Launch anytime via: %TARGET%\LAUNCH-WORKER-PANEL.bat
