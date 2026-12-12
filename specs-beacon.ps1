@@ -59,6 +59,11 @@ $cache = $null; $cacheAt = [datetime]::MinValue
 while ($true) {
   $client = $listener.AcceptTcpClient()
   try {
+    $rip = ([System.Net.IPEndPoint]$client.Client.RemoteEndPoint).Address
+    if ($rip.IsIPv4MappedToIPv6) { $rip = $rip.MapToIPv4() }
+    $o = $rip.GetAddressBytes()
+    $ok = [System.Net.IPAddress]::IsLoopback($rip) -or $o[0] -eq 10 -or ($o[0] -eq 192 -and $o[1] -eq 168) -or ($o[0] -eq 172 -and $o[1] -ge 16 -and $o[1] -le 31) -or ($o[0] -eq 100 -and $o[1] -ge 64 -and $o[1] -le 127) -or ($o[0] -eq 169 -and $o[1] -eq 254)
+    if (-not $ok) { $client.Close(); continue }
     $client.ReceiveTimeout = 3000
     $stream = $client.GetStream()
     $buf = New-Object byte[] 2048; [void]$stream.Read($buf, 0, $buf.Length)

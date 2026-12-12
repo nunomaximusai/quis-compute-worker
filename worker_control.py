@@ -1094,6 +1094,38 @@ class ProcessBackend:
         raise NotImplementedError
 
 
+REPO_RAW_BASE = "https://raw.githubusercontent.com/nunomaximusai/indomitus-compute-worker/main"
+
+
+def ensure_firewall_protection(base_dir: Path) -> tuple[bool, str | None]:
+    """Windows: the RPC server has no authentication, so require a firewall rule limiting it to LAN + Tailscale.
+
+    Checks via secure-firewall.ps1 -Check; if missing, fetches the script (if absent) and runs it, which shows the
+    normal Windows admin prompt once. Returns (False, reason) when protection cannot be confirmed (worker must not start).
+    """
+    if os.name != "nt":
+        return True, None
+    script = base_dir / "secure-firewall.ps1"
+    if not script.exists():
+        try:
+            import urllib.request
+
+            with urllib.request.urlopen(f"{REPO_RAW_BASE}/secure-firewall.ps1", timeout=8) as resp:
+                script.write_bytes(resp.read())
+        except Exception as exc:  # noqa: BLE001
+            return False, f"Firewall guard script missing and could not be downloaded: {exc}"
+    base = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)]
+    try:
+        if subprocess.run(base + ["-Check"], timeout=30, **_hidden_subprocess_kwargs()).returncode == 0:
+            return True, None
+        subprocess.run(base, timeout=120, **_hidden_subprocess_kwargs())
+        if subprocess.run(base + ["-Check"], timeout=30, **_hidden_subprocess_kwargs()).returncode == 0:
+            return True, None
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, f"Firewall guard failed: {exc}"
+    return False, "Firewall protection not in place (LAN + Tailscale only). Click Yes on the Windows prompt and start again."
+
+
 class RealProcessBackend(ProcessBackend):
     """Cross-platform subprocess manager for rpc-server / ggml-rpc-server (GPU :50052 + CPU/RAM :50053)."""
 
@@ -1118,6 +1150,9 @@ class RealProcessBackend(ProcessBackend):
 
     def start(self, binary_path: Path, host: str, port: int, priority_flag: int, cwd: Path) -> tuple[bool, str | None]:
         self.stop()
+        fw_ok, fw_err = ensure_firewall_protection(Path(__file__).resolve().parent)
+        if not fw_ok:
+            return False, fw_err
         gpu_cmd = [str(binary_path), "-H", "0.0.0.0", "-p", str(port)]
         cpu_cmd = [str(binary_path), "-H", "0.0.0.0", "-p", str(port + 1), "-d", "CPU", "-t", "8"]
         kwargs: dict[str, Any] = {
